@@ -28,7 +28,7 @@
     }
     #update:hover { background: #33333a; color: #fff; }
     #update:disabled { opacity: .5; cursor: wait; }
-    #update.spin { animation: spin .8s linear infinite; }
+    #update.spin > span { display: inline-block; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .row {
       display: flex;
@@ -77,7 +77,7 @@
   <main>
     <div class="head">
       <h1>Host Block</h1>
-      <button type="button" id="update" title="Update list" aria-label="Update list">↻</button>
+      <button type="button" id="update" title="Update list" aria-label="Update list"><span>↻</span></button>
     </div>
     <table class="meta">
       <tbody>
@@ -93,7 +93,7 @@
       <span class="lab">List</span>
       <select id="list" aria-label="Block list"></select>
     </div>
-    <p class="legend">Auto-updates daily. Safari: Light only (~150k domain cap).</p>
+    <p class="legend">Auto-updates daily. Mini = Top 1/10M domains. Safari ~150k domain cap.</p>
     <div class="progress" id="progress" aria-live="polite">
       <div class="bar" id="pbar"><i id="pfill"></i></div>
       <p class="detail" id="pdetail">…</p>

@@ -2,12 +2,16 @@
 const b = globalThis.browser ?? globalThis.chrome;
 const dnr = b.declarativeNetRequest;
 
+// HaGeZi mini lists have no domains/ build — use wildcard onlydomains (plain domain lines)
 const LISTS = {
   light: { file: "light", label: "Light" },
   normal: { file: "multi", label: "Normal" },
   pro: { file: "pro", label: "Pro" },
   proplus: { file: "pro.plus", label: "Pro++" },
   ultimate: { file: "ultimate", label: "Ultimate" },
+  promini: { file: "pro.mini-onlydomains", dir: "wildcard", label: "Pro mini" },
+  proplusmini: { file: "pro.plus.mini-onlydomains", dir: "wildcard", label: "Pro++ mini" },
+  ultimatemini: { file: "ultimate.mini-onlydomains", dir: "wildcard", label: "Ultimate mini" },
 };
 
 const PER_RULE = 250;
@@ -55,13 +59,14 @@ const progress = (step, detail = "", pct = null) => {
 
 function listMeta(id) {
   const key = LISTS[id] ? id : "light";
-  const { file, label } = LISTS[key];
+  const { file, label, dir = "domains" } = LISTS[key];
+  const path = `${dir}/${file}.txt`;
   return {
     id: key,
     label,
     urls: [
-      `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/domains/${file}.txt`,
-      `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/domains/${file}.txt`,
+      `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/${path}`,
+      `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/${path}`,
     ],
   };
 }
@@ -259,7 +264,10 @@ b.runtime.onMessage.addListener((msg, _s, respond) => {
       return {
         listId: id,
         listLabel: (LISTS[id] || LISTS.light).label,
-        lists: Object.entries(LISTS).map(([k, v]) => ({ id: k, label: v.label })),
+        lists: Object.entries(LISTS).flatMap(([id, v]) => {
+          const item = { id, label: v.label };
+          return id === "promini" ? [{ separator: true }, item] : [item];
+        }),
         lastUpdated: m.lastUpdated,
         domainCount: m.domainCount || 0,
         ruleCount: m.ruleCount || 0,

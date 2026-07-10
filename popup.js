@@ -66,8 +66,14 @@ async function main() {
   }
   if (!s) return;
 
-  for (const { id, label } of s.lists || []) {
-    sel.add(new Option(label, id, false, id === s.listId));
+  for (const item of s.lists || []) {
+    if (item.separator) {
+      const o = new Option("────────", "");
+      o.disabled = true;
+      sel.add(o);
+      continue;
+    }
+    sel.add(new Option(item.label, item.id, false, item.id === s.listId));
   }
   prevList = sel.value;
   paint(s);
@@ -105,7 +111,7 @@ async function main() {
   }
 
   sel.onchange = () => {
-    if (sel.value !== prevList) runUpdate();
+    if (sel.value && sel.value !== prevList) runUpdate();
   };
   btn.onclick = runUpdate;
 }

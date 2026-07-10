@@ -1,5 +1,8 @@
 .DS_Store
 
+# Local Safari signing (DEVELOPMENT_TEAM=…)
+.signing
+
 # Generated packages / Xcode wrapper (./package.sh)
 dist/
 

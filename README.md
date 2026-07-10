@@ -73,9 +73,29 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 open "dist/safari/Host Block/Host Block.xcodeproj"
 ```
 
-1. Scheme **Host Block (macOS)** (or iOS) · set **Signing Team** yourself  
-2. Product → Archive → Distribute → App Store Connect  
-3. Or Run → Safari → Settings → Extensions → enable **Host Block**  
+Resources are **copied** into the Xcode project (only manifest/JS/HTML/icons). Re-run `./package.sh safari` after web source changes, then rebuild in Xcode.
+
+**Auto-signing** (so you don’t re-pick Team after every package):
+
+```bash
+# Option A — one-time local file (gitignored)
+cp .signing.example .signing
+# edit .signing → DEVELOPMENT_TEAM=YourTeamID
+
+# Option B — environment
+export DEVELOPMENT_TEAM=YourTeamID
+
+# Option C — nothing: uses Xcode’s last-selected team if set
+./package.sh safari   # prints Signing: DEVELOPMENT_TEAM=…
+```
+
+Team ID: Xcode → Settings → Accounts → your team, or  
+`defaults read com.apple.dt.Xcode IDEProvisioningTeamManagerLastSelectedTeamID`
+
+1. Open **`dist/safari/...`** (not a top-level `./safari`)  
+2. Scheme **Host Block (macOS)** (or iOS) → Run (Team should already be set)  
+3. Archive → App Store Connect when publishing  
+4. Safari → Settings → Extensions → enable **Host Block**  
 
 Unsigned/ad-hoc: Safari → **Develop** → *Allow Unsigned Extensions* (resets when Safari quits).
 
