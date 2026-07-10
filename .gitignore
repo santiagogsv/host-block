@@ -1,0 +1,6 @@
+.DS_Store
+host-block.zip
+host-block-firefox.zip
+**/xcuserdata/
+**/DerivedData/
+*.xcuserstate

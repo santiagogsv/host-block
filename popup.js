@@ -29,15 +29,14 @@ function paint(s) {
 
 function setProgress(p) {
   const box = $("progress");
-  const fill = $("pfill");
-  const bar = $("pbar");
   if (!p?.step) {
     box.classList.remove("on");
     return;
   }
   box.classList.add("on");
   $("pdetail").textContent = p.detail || p.step;
-  const fail = p.step === "error";
+  const bar = $("pbar");
+  const fill = $("pfill");
   if (p.pct == null || p.step === "start") {
     bar.classList.add("indeterminate");
     fill.style.width = "40%";
@@ -45,7 +44,6 @@ function setProgress(p) {
     bar.classList.remove("indeterminate");
     fill.style.width = Math.min(100, Math.max(0, p.pct)) + "%";
   }
-  fill.style.background = fail ? "#a33" : "#4a8";
 }
 
 b.runtime.onMessage.addListener((msg) => {
@@ -55,6 +53,8 @@ b.runtime.onMessage.addListener((msg) => {
 async function main() {
   let busy = false;
   let prevList = null;
+  const sel = $("list");
+  const btn = $("update");
 
   let s;
   try {
@@ -66,55 +66,48 @@ async function main() {
   }
   if (!s) return;
 
-  const sel = $("list");
   for (const { id, label } of s.lists || []) {
     sel.add(new Option(label, id, false, id === s.listId));
   }
   prevList = sel.value;
   paint(s);
 
+  const setBusy = (on) => {
+    busy = on;
+    btn.disabled = on;
+    btn.classList.toggle("spin", on);
+    sel.disabled = on;
+  };
+
   async function runUpdate() {
     if (busy) return;
-    busy = true;
-    const btn = $("update");
-    btn.disabled = true;
-    btn.classList.add("spin");
-    sel.disabled = true;
+    setBusy(true);
     showErr("");
     setProgress({ step: "start", detail: "Starting…", pct: 0 });
 
     try {
       const res = await send({ type: "updateList", listId: sel.value });
+      setProgress(null);
       if (!res?.ok) {
-        setProgress({ step: "error", detail: res?.error || "Failed" });
+        sel.value = prevList;
         showErr(res?.error || "Update failed");
       } else {
         prevList = sel.value;
-        setProgress({
-          step: "done",
-          detail: `Done — ${num(res.domainCount)} domains`,
-          pct: 100,
-        });
-        await new Promise((r) => setTimeout(r, 400));
-        setProgress(null);
       }
       paint(await send({ type: "getStatus" }));
     } catch (e) {
-      const msg = String(e.message || e);
-      setProgress({ step: "error", detail: msg });
-      showErr(msg);
+      setProgress(null);
+      sel.value = prevList;
+      showErr(String(e.message || e));
     } finally {
-      busy = false;
-      btn.disabled = false;
-      btn.classList.remove("spin");
-      sel.disabled = false;
+      setBusy(false);
     }
   }
 
   sel.onchange = () => {
     if (sel.value !== prevList) runUpdate();
   };
-  $("update").onclick = runUpdate;
+  btn.onclick = runUpdate;
 }
 
 main().catch((e) => {

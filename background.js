@@ -12,11 +12,12 @@ const LISTS = {
 
 const PER_RULE = 250;
 const CHUNK = 4000;
+const SAFARI_MAX_DOMAINS = 150_000; // WebKit content-blocker budget
 const ALARM = "hostBlockAutoUpdate";
-const DAY_MS = 864e5;
+const DAY_MS = 86_400_000;
 const DAY_MIN = 1440;
 
-// Must set explicitly — DNR omits main_frame when resourceTypes is unset
+// Omit main_frame → DNR skips navigations; omit object/csp_report → Safari rejects the batch
 const TYPES = [
   "main_frame",
   "sub_frame",
@@ -24,10 +25,8 @@ const TYPES = [
   "script",
   "image",
   "font",
-  "object",
   "xmlhttprequest",
   "ping",
-  "csp_report",
   "media",
   "websocket",
   "other",
@@ -42,16 +41,16 @@ const defaults = {
   lastError: null,
 };
 
-const maxDyn = () => dnr.MAX_NUMBER_OF_DYNAMIC_RULES || 30000;
+const isSafari = () => /Apple/.test(navigator.vendor || "");
+const maxDyn = () =>
+  dnr.MAX_NUMBER_OF_DYNAMIC_RULES || dnr.MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES || 30_000;
 const err = (e) => (e && (e.message || e.statusText)) || String(e || "error");
-
 const store = {
   get: (keys) => b.storage.local.get(keys),
   set: (obj) => b.storage.local.set(obj),
 };
-
-const progress = (step, detail, pct) => {
-  b.runtime.sendMessage({ type: "updateProgress", step, detail: detail || "", pct: pct ?? null }).catch(() => {});
+const progress = (step, detail = "", pct = null) => {
+  b.runtime.sendMessage({ type: "updateProgress", step, detail, pct }).catch(() => {});
 };
 
 function listMeta(id) {
@@ -101,22 +100,36 @@ function pack(domains) {
   return rules;
 }
 
-async function replaceRules(add, onProg) {
-  const cur = await dnr.getDynamicRules();
-  const remove = cur.map((r) => r.id);
-  const total = Math.ceil(remove.length / CHUNK) + Math.ceil(add.length / CHUNK) || 1;
-  let n = 0;
+async function dnrUpdate(opts) {
   try {
-    for (let i = 0; i < remove.length; i += CHUNK) {
-      await dnr.updateDynamicRules({ removeRuleIds: remove.slice(i, i + CHUNK), addRules: [] });
-      onProg?.(++n, total);
-    }
-    for (let i = 0; i < add.length; i += CHUNK) {
-      await dnr.updateDynamicRules({ removeRuleIds: [], addRules: add.slice(i, i + CHUNK) });
-      onProg?.(++n, total);
-    }
+    await dnr.updateDynamicRules(opts);
   } catch (e) {
     throw new Error("DNR update failed: " + err(e));
+  }
+}
+
+async function replaceRules(add, onProg) {
+  const remove = (await dnr.getDynamicRules()).map((r) => r.id);
+
+  // Single atomic swap when both sides fit one call (keeps old rules if add fails)
+  if (add.length <= CHUNK && remove.length <= CHUNK) {
+    const opts = {};
+    if (remove.length) opts.removeRuleIds = remove;
+    if (add.length) opts.addRules = add;
+    await dnrUpdate(opts);
+    onProg?.(1, 1);
+    return;
+  }
+
+  const total = Math.ceil(remove.length / CHUNK) + Math.ceil(add.length / CHUNK) || 1;
+  let n = 0;
+  for (let i = 0; i < remove.length; i += CHUNK) {
+    await dnrUpdate({ removeRuleIds: remove.slice(i, i + CHUNK) });
+    onProg?.(++n, total);
+  }
+  for (let i = 0; i < add.length; i += CHUNK) {
+    await dnrUpdate({ addRules: add.slice(i, i + CHUNK) });
+    onProg?.(++n, total);
   }
 }
 
@@ -124,7 +137,7 @@ async function fetchText(urls) {
   let last;
   for (let i = 0; i < urls.length; i++) {
     try {
-      progress("download", `Downloading…`, 10 + i * 10);
+      progress("download", "Downloading…", 10 + i * 10);
       const r = await fetch(urls[i]);
       if (!r.ok) {
         last = `HTTP ${r.status}`;
@@ -155,6 +168,12 @@ async function updateList(listId) {
   if (!domains.length) throw new Error(`No domains in ${label}`);
 
   progress("parse", `${domains.length.toLocaleString()} domains`, 50);
+  if (isSafari() && domains.length > SAFARI_MAX_DOMAINS) {
+    throw new Error(
+      `Safari allows ~${SAFARI_MAX_DOMAINS.toLocaleString()} domains (this list: ${domains.length.toLocaleString()}). Use Light.`
+    );
+  }
+
   progress("pack", "Building rules…", 55);
   const rules = pack(domains);
   progress("pack", `${rules.length} rules`, 60);
@@ -198,10 +217,9 @@ async function maybeAutoUpdate() {
 }
 
 async function recover() {
-  const cur = await dnr.getDynamicRules();
-  if (cur.length) return;
-  const { domains = [], domainCount = 0 } = await store.get({ domains: [], domainCount: 0 });
-  if (!domains.length && !domainCount) return;
+  if ((await dnr.getDynamicRules()).length) return;
+  const { domains = [] } = await store.get({ domains: [] });
+  if (!domains.length) return;
   const rules = pack(domains);
   await replaceRules(rules);
   await store.set({ ruleCount: rules.length, domainCount: domains.length, lastError: null });
@@ -224,8 +242,8 @@ function boot() {
   return booting;
 }
 
-b.runtime.onInstalled.addListener(() => boot());
-b.runtime.onStartup.addListener(() => boot());
+b.runtime.onInstalled.addListener(boot);
+b.runtime.onStartup.addListener(boot);
 if (b.alarms) {
   b.alarms.onAlarm.addListener((a) => {
     if (a?.name === ALARM) maybeAutoUpdate();
@@ -256,7 +274,6 @@ b.runtime.onMessage.addListener((msg, _s, respond) => {
       } catch (e) {
         const error = err(e);
         await store.set({ lastError: error });
-        progress("error", error, null);
         return { ok: false, error };
       }
     }

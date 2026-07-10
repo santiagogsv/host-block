@@ -56,7 +56,10 @@
       display: block; height: 100%; width: 0; background: #4a8;
       transition: width .15s ease;
     }
-    .bar.indeterminate > i { width: 40% !important; animation: slide 1s ease-in-out infinite; }
+    .bar.indeterminate > i {
+      width: 40% !important;
+      animation: slide 1s ease-in-out infinite;
+    }
     @keyframes slide {
       0% { transform: translateX(-100%); }
       100% { transform: translateX(280%); }
@@ -90,7 +93,7 @@
       <span class="lab">List</span>
       <select id="list" aria-label="Block list"></select>
     </div>
-    <p class="legend">Auto-updates daily.</p>
+    <p class="legend">Auto-updates daily. Safari: Light only (~150k domain cap).</p>
     <div class="progress" id="progress" aria-live="polite">
       <div class="bar" id="pbar"><i id="pfill"></i></div>
       <p class="detail" id="pdetail">…</p>

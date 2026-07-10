@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Host Block",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "description": "Minimal host/domain blocker using declarativeNetRequest. Pick list strength, auto or manual update. Local settings only.",
   "browser_specific_settings": {
     "gecko": {
@@ -20,11 +20,13 @@
     "alarms"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://cdn.jsdelivr.net/*",
+    "https://raw.githubusercontent.com/*"
   ],
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "persistent": false
   },
   "icons": {
     "16": "icons/icon-16.png",
