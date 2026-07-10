@@ -25,67 +25,61 @@ Default lists: [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists)
 
 ## Package for publish
 
+All artifacts land in **`dist/`** (gitignored — regenerate anytime).
+
 ```bash
 chmod +x package.sh   # once
 
-./package.sh zip       # host-block.zip
-./package.sh firefox   # host-block-firefox.zip
-./package.sh safari    # regenerate ./safari Xcode project
+./package.sh zip       # dist/host-block-chrome.zip
+./package.sh firefox   # dist/host-block-firefox.zip
+./package.sh safari    # dist/safari/… Xcode project
 ./package.sh all       # all of the above
+./package.sh clean     # remove dist/
 ```
 
-Or run the commands by hand:
+| Output | Use |
+|--------|-----|
+| `dist/host-block-chrome.zip` | Chrome Web Store, Edge Add-ons, sideload |
+| `dist/host-block-firefox.zip` | [Firefox AMO](https://addons.mozilla.org/developers/) |
+| `dist/safari/Host Block/Host Block.xcodeproj` | Safari App Store / TestFlight / local Run |
 
 ### Chrome Web Store / Edge Add-ons
 
 ```bash
-zip -r -X host-block.zip \
-  manifest.json background.js popup.html popup.js icons \
-  -x "*.DS_Store" "*/.DS_Store"
+./package.sh zip
+# upload dist/host-block-chrome.zip
 ```
 
-Upload `host-block.zip` at [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) or [Partner Center](https://partner.microsoft.com/dashboard) (Edge).
+[Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) · [Partner Center](https://partner.microsoft.com/dashboard) (Edge)
 
 ### Firefox Add-ons (AMO)
 
 ```bash
-zip -r -X host-block-firefox.zip \
-  manifest.json background.js popup.html popup.js icons \
-  -x "*.DS_Store" "*/.DS_Store"
+./package.sh firefox
+# upload dist/host-block-firefox.zip
 ```
 
 1. https://addons.mozilla.org/developers/ → *Submit a New Add-on*  
-2. Upload `host-block-firefox.zip`  
-3. Before store listing: set a real `browser_specific_settings.gecko.id` (not `@local`) if required  
-4. Source is self-contained (no build step)
+2. Before listing: use a real `browser_specific_settings.gecko.id` (not `@local`) if required  
+3. Source is self-contained (no compile step)
 
 ### Safari (App Store / TestFlight)
 
-Safari ships extensions inside a containing app (Xcode 16+ / 27+):
-
 ```bash
-# Point at Xcode if needed
+# Optional if Xcode isn’t the active developer dir:
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-# or: /Applications/Xcode-beta.app/Contents/Developer
 
-xcrun safari-web-extension-packager \
-  --app-name "Host Block" \
-  --bundle-identifier app.yourorg.host-block \
-  --swift --no-prompt --force \
-  --project-location ./safari \
-  .
+./package.sh safari
+open "dist/safari/Host Block/Host Block.xcodeproj"
 ```
 
-Then:
+1. Scheme **Host Block (macOS)** (or iOS) · set **Signing Team** yourself  
+2. Product → Archive → Distribute → App Store Connect  
+3. Or Run → Safari → Settings → Extensions → enable **Host Block**  
 
-1. Open `safari/Host Block/Host Block.xcodeproj`  
-2. Scheme **Host Block (macOS)** (or iOS) · set **Signing Team** yourself  
-3. Product → Archive → Distribute App → App Store Connect  
-4. Or run locally → Safari → Settings → Extensions → enable **Host Block**  
+Unsigned/ad-hoc: Safari → **Develop** → *Allow Unsigned Extensions* (resets when Safari quits).
 
-Unsigned/ad-hoc builds: Safari → **Develop** → *Allow Unsigned Extensions* (resets when Safari quits).
-
-**Without a Mac:** [App Store Connect → Safari Web Extension Packager](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect) — upload the same web resources (manifest + JS/HTML/icons).
+**Without a Mac:** [App Store Connect Safari Web Extension Packager](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect) — upload the same web resources from the repo root.
 
 ### Version bump
 

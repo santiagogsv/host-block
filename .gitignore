@@ -1,6 +1,9 @@
 .DS_Store
-host-block.zip
-host-block-firefox.zip
+
+# Generated packages / Xcode wrapper (./package.sh)
+dist/
+
+# Xcode noise if a project is opened elsewhere
 **/xcuserdata/
 **/DerivedData/
 *.xcuserstate
