@@ -5,7 +5,7 @@ Minimal **Manifest V3** host/domain blocker via **declarativeNetRequest**.
 - List tiers: Light → Ultimate (change triggers update)  
 - ↻ manual refresh · auto-updates daily  
 - No bundled list · local storage only  
-- One source tree for **Firefox**, **Chrome**, and **Safari**
+- One Manifest V3 package for **Firefox**, **Chrome**, and **Safari**
 
 Default lists: [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) (GPL-3.0). Not affiliated.
 
@@ -13,7 +13,7 @@ Default lists: [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists)
 |---------|------------|--------|
 | Firefox | Light → Ultimate | Dual `background.scripts` |
 | Chrome 121+ | Light → Ultimate | `service_worker`; ~30k dynamic DNR rules |
-| Safari | **Light only** | ~150k content-blocker domain budget |
+| Safari | **Light only** | ~150k content-blocker domain budget; uses the standard MV3 package |
 
 ## Dev install
 
@@ -21,7 +21,7 @@ Default lists: [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists)
 |---------|--------|
 | **Firefox** | `about:debugging` → *This Firefox* → *Load Temporary Add-on* → `manifest.json` |
 | **Chrome / Edge** | `chrome://extensions` → *Developer mode* → *Load unpacked* → this folder |
-| **Safari 17+ / 27** | Settings → Advanced → *Show features for web developers* → Developer → *Add Temporary Extension…* → this folder (allow unsigned if prompted) |
+| **Safari (current beta)** | Settings → Advanced → *Show features for web developers* → Developer → *Add Temporary Extension…* → unpack `dist/host-block.zip` (allow unsigned if prompted) |
 
 ## Package for publish
 
@@ -30,24 +30,18 @@ All artifacts land in **`dist/`** (gitignored — regenerate anytime).
 ```bash
 chmod +x package.sh   # once
 
-./package.sh zip       # dist/host-block-chrome.zip
-./package.sh firefox   # dist/host-block-firefox.zip
-./package.sh safari    # dist/safari/… Xcode project
-./package.sh all       # all of the above
-./package.sh clean     # remove dist/
+./package.sh           # cleans dist/ and writes dist/host-block.zip (Chrome / Edge / Firefox / Safari)
 ```
 
 | Output | Use |
 |--------|-----|
-| `dist/host-block-chrome.zip` | Chrome Web Store, Edge Add-ons, sideload |
-| `dist/host-block-firefox.zip` | [Firefox AMO](https://addons.mozilla.org/developers/) |
-| `dist/safari/Host Block/Host Block.xcodeproj` | Safari App Store / TestFlight / local Run |
+| `dist/host-block.zip` | Chrome Web Store, Edge Add-ons, Firefox AMO, Safari local testing, and Xcode Cloud |
 
 ### Chrome Web Store / Edge Add-ons
 
 ```bash
-./package.sh zip
-# upload dist/host-block-chrome.zip
+./package.sh
+# upload dist/host-block.zip
 ```
 
 [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) · [Partner Center](https://partner.microsoft.com/dashboard) (Edge)
@@ -55,55 +49,21 @@ chmod +x package.sh   # once
 ### Firefox Add-ons (AMO)
 
 ```bash
-./package.sh firefox
-# upload dist/host-block-firefox.zip
+./package.sh
+# upload dist/host-block.zip
 ```
 
 1. https://addons.mozilla.org/developers/ → *Submit a New Add-on*  
 2. Before listing: use a real `browser_specific_settings.gecko.id` (not `@local`) if required  
 3. Source is self-contained (no compile step)
 
-### Safari (App Store / TestFlight)
+### Safari
 
-```bash
-# Optional if Xcode isn’t the active developer dir:
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-
-./package.sh safari
-open "dist/safari/Host Block/Host Block.xcodeproj"
-```
-
-Resources are **copied** into the Xcode project (only manifest/JS/HTML/icons). Re-run `./package.sh safari` after web source changes, then rebuild in Xcode.
-
-**Auto-signing** (so you don’t re-pick Team after every package):
-
-```bash
-# Option A — one-time local file (gitignored)
-cp .signing.example .signing
-# edit .signing → DEVELOPMENT_TEAM=YourTeamID
-
-# Option B — environment
-export DEVELOPMENT_TEAM=YourTeamID
-
-# Option C — nothing: uses Xcode’s last-selected team if set
-./package.sh safari   # prints Signing: DEVELOPMENT_TEAM=…
-```
-
-Team ID: Xcode → Settings → Accounts → your team, or  
-`defaults read com.apple.dt.Xcode IDEProvisioningTeamManagerLastSelectedTeamID`
-
-1. Open **`dist/safari/...`** (not a top-level `./safari`)  
-2. Scheme **Host Block (macOS)** (or iOS) → Run (Team should already be set)  
-3. Archive → App Store Connect when publishing  
-4. Safari → Settings → Extensions → enable **Host Block**  
-
-Unsigned/ad-hoc: Safari → **Develop** → *Allow Unsigned Extensions* (resets when Safari quits).
-
-**Without a Mac:** [App Store Connect Safari Web Extension Packager](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect) — upload the same web resources from the repo root.
+Safari’s current beta supports the Manifest V3 web-extension standard directly. Build the shared ZIP with `./package.sh`, then use `dist/host-block.zip` for local testing and Xcode Cloud packaging. No local Xcode project generation or code-signing setup is required.
 
 ### Version bump
 
-Edit `version` in `manifest.json` before packaging. Xcode app version is separate (`MARKETING_VERSION` / General tab).
+Edit `version` in `manifest.json` before packaging.
 
 ## Privacy
 

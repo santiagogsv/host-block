@@ -23,26 +23,22 @@ function paint(s) {
   $("m-updated").textContent = fmt(s.lastUpdated);
   $("m-version").textContent = s.listVersion || "—";
   $("m-domains").textContent = num(s.domainCount);
-  $("m-rules").textContent = `${num(s.ruleCount)} / ${s.maxDynamicRules != null ? num(s.maxDynamicRules) : "?"}`;
   showErr(s.lastError || "");
 }
 
 function setProgress(p) {
   const box = $("progress");
   if (!p?.step) {
-    box.classList.remove("on");
+    box.hidden = true;
     return;
   }
-  box.classList.add("on");
+  box.hidden = false;
   $("pdetail").textContent = p.detail || p.step;
   const bar = $("pbar");
-  const fill = $("pfill");
   if (p.pct == null || p.step === "start") {
-    bar.classList.add("indeterminate");
-    fill.style.width = "40%";
+    bar.removeAttribute("value");
   } else {
-    bar.classList.remove("indeterminate");
-    fill.style.width = Math.min(100, Math.max(0, p.pct)) + "%";
+    bar.value = Math.min(100, Math.max(0, p.pct));
   }
 }
 
@@ -81,7 +77,6 @@ async function main() {
   const setBusy = (on) => {
     busy = on;
     btn.disabled = on;
-    btn.classList.toggle("spin", on);
     sel.disabled = on;
   };
 
@@ -96,11 +91,11 @@ async function main() {
       setProgress(null);
       if (!res?.ok) {
         sel.value = prevList;
-        showErr(res?.error || "Update failed");
       } else {
         prevList = sel.value;
       }
       paint(await send({ type: "getStatus" }));
+      if (!res?.ok) showErr(res?.error || "Update failed");
     } catch (e) {
       setProgress(null);
       sel.value = prevList;

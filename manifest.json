@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Host Block",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Minimal host/domain blocker using declarativeNetRequest. Pick list strength, auto or manual update. Local settings only.",
   "browser_specific_settings": {
     "gecko": {

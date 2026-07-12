@@ -1,12 +1,4 @@
 .DS_Store
 
-# Local Safari signing (DEVELOPMENT_TEAM=…)
-.signing
-
-# Generated packages / Xcode wrapper (./package.sh)
+# Generated packages (./package.sh)
 dist/
-
-# Xcode noise if a project is opened elsewhere
-**/xcuserdata/
-**/DerivedData/
-*.xcuserstate

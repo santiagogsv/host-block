@@ -21,7 +21,7 @@ const ALARM = "hostBlockAutoUpdate";
 const DAY_MS = 86_400_000;
 const DAY_MIN = 1440;
 
-// Omit main_frame → DNR skips navigations; omit object/csp_report → Safari rejects the batch
+// Include main_frame to block direct navigations; omit object/csp_report because Safari rejects the batch
 const TYPES = [
   "main_frame",
   "sub_frame",
@@ -162,7 +162,25 @@ async function fetchText(urls) {
   throw new Error("Download failed: " + last);
 }
 
-async function updateList(listId) {
+let updateInFlight = null;
+const UPDATE_IN_PROGRESS = "Update already in progress";
+
+async function withUpdateLock(work) {
+  if (updateInFlight) throw new Error(UPDATE_IN_PROGRESS);
+  const task = Promise.resolve().then(work);
+  updateInFlight = task;
+  try {
+    return await task;
+  } finally {
+    updateInFlight = null;
+  }
+}
+
+function updateList(listId) {
+  return withUpdateLock(() => doUpdateList(listId));
+}
+
+async function doUpdateList(listId) {
   const m = await store.get(defaults);
   const { id, label, urls } = listMeta(listId || m.listId || "light");
   progress("start", `Updating ${label}…`, 0);
@@ -214,6 +232,7 @@ async function updateList(listId) {
 async function maybeAutoUpdate() {
   const m = await store.get(defaults);
   if (m.lastUpdated && Date.now() - m.lastUpdated < DAY_MS) return;
+  if (updateInFlight) return;
   try {
     await updateList();
   } catch (e) {
@@ -221,13 +240,15 @@ async function maybeAutoUpdate() {
   }
 }
 
-async function recover() {
-  if ((await dnr.getDynamicRules()).length) return;
-  const { domains = [] } = await store.get({ domains: [] });
-  if (!domains.length) return;
-  const rules = pack(domains);
-  await replaceRules(rules);
-  await store.set({ ruleCount: rules.length, domainCount: domains.length, lastError: null });
+function recover() {
+  return withUpdateLock(async () => {
+    if ((await dnr.getDynamicRules()).length) return;
+    const { domains = [] } = await store.get({ domains: [] });
+    if (!domains.length) return;
+    const rules = pack(domains);
+    await replaceRules(rules);
+    await store.set({ ruleCount: rules.length, domainCount: domains.length, lastError: null });
+  });
 }
 
 let booting = null;
@@ -273,7 +294,6 @@ b.runtime.onMessage.addListener((msg, _s, respond) => {
         ruleCount: m.ruleCount || 0,
         listVersion: m.listVersion,
         lastError: m.lastError,
-        maxDynamicRules: maxDyn(),
       };
     }
     if (msg?.type === "updateList") {
@@ -281,7 +301,7 @@ b.runtime.onMessage.addListener((msg, _s, respond) => {
         return { ok: true, ...(await updateList(msg.listId)) };
       } catch (e) {
         const error = err(e);
-        await store.set({ lastError: error });
+        if (error !== UPDATE_IN_PROGRESS) await store.set({ lastError: error });
         return { ok: false, error };
       }
     }

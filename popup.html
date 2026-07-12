@@ -1,104 +1,48 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="utf-8">
   <title>Host Block</title>
   <style>
-    body {
-      margin: 0;
-      font: 12px/1.4 system-ui, sans-serif;
-      background: #141416;
-      color: #e8e8e8;
-      min-width: 240px;
-      max-width: 280px;
-    }
-    main { padding: 12px 14px 14px; }
-    .head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0 0 10px;
-    }
-    h1 { margin: 0; font-size: 13px; font-weight: 600; }
-    #update {
-      width: 28px; height: 28px; padding: 0;
-      border: 1px solid #444; border-radius: 6px;
-      background: #2a2a30; color: #ccc; font-size: 16px; cursor: pointer;
-    }
-    #update:hover { background: #33333a; color: #fff; }
-    #update:disabled { opacity: .5; cursor: wait; }
-    #update.spin > span { display: inline-block; animation: spin .8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 8px 0;
-    }
-    .meta { width: 100%; border-collapse: collapse; font-size: 11px; margin: 0 0 10px; }
-    .meta th, .meta td { padding: 3px 0; text-align: left; vertical-align: top; }
-    .meta th { width: 4.5rem; font-weight: 500; color: #888; padding-right: 8px; }
-    .meta td { word-break: break-all; color: #ddd; }
-    .legend { margin: 8px 0 0; font-size: 10px; color: #666; }
-    .err { color: #f66; font-size: 11px; margin: 0 0 8px; word-break: break-word; }
-    .progress {
-      display: none; margin: 10px 0 0; padding: 8px 10px;
-      background: #1c1c22; border: 1px solid #333; border-radius: 8px;
-    }
-    .progress.on { display: block; }
-    .bar {
-      height: 4px; background: #2a2a30; border-radius: 2px;
-      overflow: hidden; margin-bottom: 6px;
-    }
-    .bar > i {
-      display: block; height: 100%; width: 0; background: #4a8;
-      transition: width .15s ease;
-    }
-    .bar.indeterminate > i {
-      width: 40% !important;
-      animation: slide 1s ease-in-out infinite;
-    }
-    @keyframes slide {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(280%); }
-    }
-    .detail { margin: 0; color: #bbb; font-size: 11px; word-break: break-word; }
-    .lab { color: #aaa; font-size: 11px; flex-shrink: 0; }
-    select {
-      flex: 1; max-width: 160px; font: inherit; cursor: pointer;
-      background: #2a2a30; color: #eee; border: 1px solid #444;
-      border-radius: 6px; padding: 5px 8px;
-    }
+    :root { color-scheme: light dark; }
+    body { min-width: 16rem; margin: 1rem; font: menu; background: Canvas; color: CanvasText; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    h1 { margin: 0; font-size: 1em; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    label, select, progress { display: block; }
+    select, progress { width: 100%; margin-top: .25rem; }
+    #progress { margin-top: 1rem; }
+    #pdetail { margin-bottom: 0; }
   </style>
 </head>
 <body>
-  <main>
-    <div class="head">
-      <h1>Host Block</h1>
-      <button type="button" id="update" title="Update list" aria-label="Update list"><span>↻</span></button>
-    </div>
-    <table class="meta">
-      <tbody>
-        <tr><th>List</th><td id="m-list">—</td></tr>
-        <tr><th>Updated</th><td id="m-updated">never</td></tr>
-        <tr><th>Version</th><td id="m-version">—</td></tr>
-        <tr><th>Domains</th><td id="m-domains">0</td></tr>
-        <tr><th>Rules</th><td id="m-rules">0</td></tr>
-      </tbody>
-    </table>
-    <p class="err" id="err" hidden></p>
-    <div class="row">
-      <span class="lab">List</span>
-      <select id="list" aria-label="Block list"></select>
-    </div>
-    <p class="legend">Auto-updates daily. Mini = Top 1/10M domains. Safari ~150k domain cap.</p>
-    <div class="progress" id="progress" aria-live="polite">
-      <div class="bar" id="pbar"><i id="pfill"></i></div>
-      <p class="detail" id="pdetail">…</p>
-    </div>
-  </main>
+  <header>
+    <h1>Host Block</h1>
+    <button type="button" id="update">Update</button>
+  </header>
+
+  <dl>
+    <dt>List</dt><dd id="m-list">—</dd>
+    <dt>Updated</dt><dd id="m-updated">never</dd>
+    <dt>Version</dt><dd id="m-version">—</dd>
+    <dt>Domains</dt><dd id="m-domains">0</dd>
+  </dl>
+
+  <p id="err" role="alert" hidden></p>
+
+  <label>
+    Block list
+    <select id="list"></select>
+  </label>
+  <p><small>Auto-updates daily. Mini = top 1/10M domains. Safari supports about 150k domains.</small></p>
+
+  <section id="progress" aria-live="polite" hidden>
+    <progress id="pbar" max="100" aria-describedby="pdetail"></progress>
+    <p id="pdetail">…</p>
+  </section>
+
   <script src="popup.js"></script>
 </body>
 </html>
