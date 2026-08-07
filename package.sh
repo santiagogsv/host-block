@@ -1,35 +1,16 @@
 #!/usr/bin/env bash
-# Bundle Host Block for store upload / sideload.
-# All outputs go under ./dist (gitignored).
-#
-# Usage:
-#   ./package.sh          → clean dist/ and write dist/host-block.zip
+# Bundle Host Block into dist/host-block.zip.
 set -euo pipefail
+
+[[ $# -eq 0 ]] || { echo "Usage: $0" >&2; exit 1; }
+
 cd "$(dirname "$0")"
 
-NAME="host-block"
-DIST="dist"
-FILES=(manifest.json background.js popup.html popup.js icons)
+readonly DIST="dist"
+readonly OUT="$DIST/host-block.zip"
+readonly -a FILES=(manifest.json background.js popup.html popup.js icons)
 
-ensure_dist() {
-  mkdir -p "$DIST"
-}
-
-clean_dist() {
-  rm -rf "$DIST"
-  ensure_dist
-}
-
-build() {
-  local out="$DIST/${NAME}.zip"
-  clean_dist
-  zip -r -X "$out" "${FILES[@]}" -x "*.DS_Store" "*/.DS_Store"
-  echo "Wrote $out ($(du -h "$out" | awk '{print $1}'))"
-}
-
-if [[ $# -ne 0 ]]; then
-  echo "Usage: $0" >&2
-  exit 1
-fi
-
-build
+rm -rf "$DIST"
+mkdir -p "$DIST"
+zip -r -X "$OUT" "${FILES[@]}" -x "*.DS_Store" "*/.DS_Store"
+echo "Wrote $OUT ($(du -h "$OUT" | awk '{print $1}'))"

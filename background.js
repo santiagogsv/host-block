@@ -1,4 +1,4 @@
-/* Host Block — domain lists → dynamic DNR */
+/* Host Block: domain lists to dynamic DNR rules. */
 const b = globalThis.browser ?? globalThis.chrome;
 const dnr = b.declarativeNetRequest;
 
@@ -21,7 +21,7 @@ const CHUNK = 4000;
 const SAFARI_MAX_DOMAINS = 150_000; // WebKit content-blocker budget
 const ALARM = "hostBlockAutoUpdate";
 const DAY_MS = 86_400_000;
-const DAY_MIN = 1440;
+const DAY_MIN = DAY_MS / 60_000;
 
 // Include main_frame to block direct navigations; omit object/csp_report because Safari rejects the batch
 const TYPES = [
