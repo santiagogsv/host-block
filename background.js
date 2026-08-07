@@ -2,17 +2,19 @@
 const b = globalThis.browser ?? globalThis.chrome;
 const dnr = b.declarativeNetRequest;
 
-// HaGeZi mini lists have no domains/ build — use wildcard onlydomains (plain domain lines)
+// HaGeZi publishes every supported tier as plain domains in this directory.
 const LISTS = {
-  light: { file: "light", label: "Light" },
-  normal: { file: "multi", label: "Normal" },
-  pro: { file: "pro", label: "Pro" },
-  proplus: { file: "pro.plus", label: "Pro++" },
-  ultimate: { file: "ultimate", label: "Ultimate" },
-  promini: { file: "pro.mini-onlydomains", dir: "wildcard", label: "Pro mini" },
-  proplusmini: { file: "pro.plus.mini-onlydomains", dir: "wildcard", label: "Pro++ mini" },
-  ultimatemini: { file: "ultimate.mini-onlydomains", dir: "wildcard", label: "Ultimate mini" },
+  light: { file: "light-onlydomains", label: "Light" },
+  normal: { file: "multi-onlydomains", label: "Normal" },
+  pro: { file: "pro-onlydomains", label: "Pro" },
+  proplus: { file: "pro.plus-onlydomains", label: "Pro++" },
+  ultimate: { file: "ultimate-onlydomains", label: "Ultimate" },
+  promini: { file: "pro.mini-onlydomains", label: "Pro mini" },
+  proplusmini: { file: "pro.plus.mini-onlydomains", label: "Pro++ mini" },
+  ultimatemini: { file: "ultimate.mini-onlydomains", label: "Ultimate mini" },
 };
+
+const LIST_URL = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/";
 
 const PER_RULE = 250;
 const CHUNK = 4000;
@@ -59,15 +61,11 @@ const progress = (step, detail = "", pct = null) => {
 
 function listMeta(id) {
   const key = LISTS[id] ? id : "light";
-  const { file, label, dir = "domains" } = LISTS[key];
-  const path = `${dir}/${file}.txt`;
+  const { file, label } = LISTS[key];
   return {
     id: key,
     label,
-    urls: [
-      `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/${path}`,
-      `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/${path}`,
-    ],
+    url: `${LIST_URL}${file}.txt`,
   };
 }
 
@@ -138,28 +136,18 @@ async function replaceRules(add, onProg) {
   }
 }
 
-async function fetchText(urls) {
-  let last;
-  for (let i = 0; i < urls.length; i++) {
-    try {
-      progress("download", "Downloading…", 10 + i * 10);
-      const r = await fetch(urls[i]);
-      if (!r.ok) {
-        last = `HTTP ${r.status}`;
-        continue;
-      }
-      const text = await r.text();
-      if (!text.trim()) {
-        last = "empty";
-        continue;
-      }
-      progress("download", `Downloaded ${Math.round(text.length / 1024)} KB`, 35);
-      return text;
-    } catch (e) {
-      last = err(e);
-    }
+async function fetchText(url) {
+  try {
+    progress("download", "Downloading…", 10);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const text = await r.text();
+    if (!text.trim()) throw new Error("empty");
+    progress("download", `Downloaded ${Math.round(text.length / 1024)} KB`, 35);
+    return text;
+  } catch (e) {
+    throw new Error("Download failed: " + err(e));
   }
-  throw new Error("Download failed: " + last);
 }
 
 let updateInFlight = null;
@@ -182,10 +170,10 @@ function updateList(listId) {
 
 async function doUpdateList(listId) {
   const m = await store.get(defaults);
-  const { id, label, urls } = listMeta(listId || m.listId || "light");
+  const { id, label, url } = listMeta(listId || m.listId || "light");
   progress("start", `Updating ${label}…`, 0);
 
-  const text = await fetchText(urls);
+  const text = await fetchText(url);
   progress("parse", "Parsing…", 40);
   const { domains, version } = parseList(text);
   if (!domains.length) throw new Error(`No domains in ${label}`);

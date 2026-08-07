@@ -67,5 +67,5 @@ Edit `version` in `manifest.json` before packaging.
 
 ## Privacy
 
-No analytics. Network only when updating lists (jsDelivr / GitHub raw).  
+No analytics. Network only when updating lists (the official GitHub raw URL).
 `data_collection_permissions: none`. Blocking is DNR-only — no page access; grey Safari toolbar icon is normal.
